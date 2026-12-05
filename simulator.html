@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DFA &amp; NFA Simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#eef3f4;--card:#fff;--tx:#14262b;--mut:#5b6f75;--bd:#c9d6d9;--ac:#0f7c8a;--ok:#13795b;--no:#b3392f;--hl:#ffd566;--in:#f6fafb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b1f;--card:#16272c;--tx:#e3eef0;--mut:#8fa6ac;--bd:#2c4249;--ac:#4fc3d1;--ok:#4cd4a2;--no:#ff8b7d;--hl:#8a6a10;--in:#0f1b1f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1b1f;--card:#16272c;--tx:#e3eef0;--mut:#8fa6ac;--bd:#2c4249;--ac:#4fc3d1;--ok:#4cd4a2;--no:#ff8b7d;--hl:#8a6a10;--in:#0f1b1f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:0 0 2px}h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:minmax(290px,370px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;min-width:0}
+label{display:block;font-weight:600;font-size:13px;margin:10px 0 3px}
+input,select,textarea{width:100%;font:14px "IBM Plex Mono",ui-monospace,monospace;background:var(--in);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:7px 9px}
+textarea{min-height:170px;resize:vertical}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button{font:600 13px "IBM Plex Sans",sans-serif;background:var(--ac);color:var(--bg);border:0;border-radius:6px;padding:8px 13px;cursor:pointer}
+button.alt{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hint{color:var(--mut);font-size:12.5px;margin:4px 0 0}
+.err{color:var(--no);font-size:13px;margin-top:8px}.err div{margin-top:2px}
+svg{width:100%;height:auto;display:block;color:var(--tx)}
+svg text{font-family:"IBM Plex Mono",monospace;fill:var(--tx)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font:13.5px "IBM Plex Mono",monospace;margin-top:10px}
+th,td{border:1px solid var(--bd);padding:5px 11px;text-align:center}
+thead th{background:var(--in)}tbody th{text-align:left;background:var(--in)}
+.verdict{font-weight:600;margin-top:10px;font-size:16px}
+.ok{color:var(--ok)}.no{color:var(--no)}
+tr.now td,tr.now th{background:color-mix(in srgb,var(--hl) 45%,transparent)}
+.mut{color:var(--mut)}
+</style></head><body><div class="wrap">
+<h1>DFA &amp; NFA Simulator</h1>
+<p class="sub">Define a finite automaton, see its diagram and transition table, test strings step by step, and convert an NFA to a DFA.</p>
+<div class="grid">
+<div class="col"><div class="card">
+<h2>Define the machine</h2>
+<div class="row"><button class="alt" data-ex="0">Example: DFA</button><button class="alt" data-ex="1">Example: NFA</button><button class="alt" data-ex="2">Example: ε-NFA</button></div>
+<label for="mode">Type</label>
+<select id="mode"><option value="dfa">DFA (deterministic)</option><option value="nfa">NFA (with optional ε)</option></select>
+<label for="states">States</label><input id="states" autocomplete="off">
+<label for="alpha">Alphabet</label><input id="alpha" autocomplete="off">
+<label for="start">Start state</label><input id="start" autocomplete="off">
+<label for="acc">Accepting states</label><input id="acc" autocomplete="off">
+<label for="trans">Transitions</label><textarea id="trans" spellcheck="false"></textarea>
+<p class="hint">One per line: <code>q0,a -> q1</code>. For an NFA list several targets: <code>q0,a -> q0, q1</code>. Write ε as <code>ε</code> or <code>e</code>. Lines after # are comments.</p>
+<div class="err" id="err"></div>
+</div></div>
+<div class="col">
+<div class="card"><h2>State diagram and transition table</h2>
+<svg id="dia" viewBox="0 0 720 420" role="img" aria-label="State diagram"></svg>
+<div class="scroll" id="tbl"></div>
+<p class="hint">→ marks the start state, * marks accepting states, double circles are accepting.</p></div>
+<div class="card"><h2>Test a string</h2>
+<div class="row"><input id="inp" placeholder="Input string, e.g. 1101" style="flex:1;min-width:160px" autocomplete="off">
+<button id="bStep">Step</button><button id="bRun" class="alt">Run all</button><button id="bReset" class="alt">Reset</button></div>
+<p class="hint">Leave it empty to test the empty string. The current state (or set of states) is highlighted in the diagram.</p>
+<div class="scroll" id="trace"></div><div class="verdict" id="verdict"></div></div>
+<div class="card"><h2>Convert NFA to DFA (subset construction)</h2>
+<div class="row"><button id="bConv">Convert</button><button id="bLoad" class="alt" disabled>Load result into editor</button></div>
+<div id="convOut"></div></div>
+</div></div></div>
+<script>
+const $=id=>document.getElementById(id),EPS='ε',K='\u0001';
+const split=s=>s.split(/[\s,]+/).filter(Boolean);
+const norm=s=>/^(e|eps|epsilon|λ|ε)$/i.test(s)?EPS:s;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const EX=[
+{mode:'dfa',states:'q0, q1, q2',alpha:'0, 1',start:'q0',acc:'q2',trans:'# strings ending in 01\nq0,0 -> q1\nq0,1 -> q0\nq1,0 -> q1\nq1,1 -> q2\nq2,0 -> q1\nq2,1 -> q0'},
+{mode:'nfa',states:'q0, q1, q2',alpha:'0, 1',start:'q0',acc:'q2',trans:'# strings ending in 01\nq0,0 -> q0, q1\nq0,1 -> q0\nq1,1 -> q2'},
+{mode:'nfa',states:'q0, q1, q2, q3, q4',alpha:'a, b',start:'q0',acc:'q1, q3',trans:'# only a\u2019s (even count) or only b\u2019s (even count)\nq0,ε -> q1, q3\nq1,a -> q2\nq2,a -> q1\nq3,b -> q4\nq4,b -> q3'}];
+let M=null,tr=null,pos=0,D=null;
+const mv=(m,s,a)=>m.T.get(s+K+a)||[];
+function clo(m,set){const o=new Set(set),st=[...set];while(st.length){const s=st.pop();for(const t of mv(m,s,EPS))if(!o.has(t)){o.add(t);st.push(t)}}return o}
+function stepSet(m,set,a){const o=new Set();set.forEach(s=>mv(m,s,a).forEach(t=>o.add(t)));return clo(m,o)}
+const fmt=(m,set)=>'{'+m.states.filter(s=>set.has(s)).join(', ')+'}';
+function read(){
+ const err=[],nfa=$('mode').value==='nfa';
+ const states=[...new Set(split($('states').value))],alpha=split($('alpha').value),start=$('start').value.trim(),acc=new Set(split($('acc').value));
+ if(!states.length)err.push('Add at least one state.');
+ if(!states.includes(start))err.push('The start state must be one of the states.');
+ acc.forEach(a=>states.includes(a)||err.push('Accepting state \u201c'+a+'\u201d is not in the state list.'));
+ alpha.forEach(a=>norm(a)===EPS&&err.push('ε cannot be part of the alphabet.'));
+ const T=new Map();
+ $('trans').value.split('\n').forEach((raw,i)=>{
+  const line=raw.replace(/#.*/,'').trim();if(!line)return;
+  const m=line.match(/^([^,\s]+)\s*,\s*(\S+?)\s*(?:->|→)\s*(.+)$/),L='Line '+(i+1)+': ';
+  if(!m){err.push(L+'use the form  q0,a -> q1');return}
+  const s=m[1],a=norm(m[2]),t=split(m[3]);
+  if(!states.includes(s))err.push(L+'unknown state \u201c'+s+'\u201d.');
+  if(a===EPS&&!nfa)err.push(L+'ε-transitions need the NFA type.');
+  else if(a!==EPS&&!alpha.includes(a))err.push(L+'symbol \u201c'+a+'\u201d is not in the alphabet.');
+  t.forEach(x=>states.includes(x)||err.push(L+'unknown state \u201c'+x+'\u201d.'));
+  if(!nfa&&t.length>1)err.push(L+'a DFA has one target per transition.');
+  const k=s+K+a;if(!nfa&&T.has(k))err.push(L+'duplicate transition for '+s+','+a+' (not deterministic).');
+  T.set(k,[...new Set([...(T.get(k)||[]),...t])]);
+ });
+ return{err,m:{states,alpha,start,acc,T,nfa}};
+}
+function layout(n){const cx=360,cy=210;return i=>n===1?{x:cx,y:cy,a:-Math.PI/2}:{x:cx+260*Math.cos(Math.PI+2*Math.PI*i/n),y:cy+150*Math.sin(Math.PI+2*Math.PI*i/n),a:Math.atan2(150*Math.sin(Math.PI+2*Math.PI*i/n),260*Math.cos(Math.PI+2*Math.PI*i/n))}}
+function draw(svg,m,cur,uid){
+ const R=24,P={},lay=layout(m.states.length);m.states.forEach((s,i)=>P[s]=lay(i));
+ const E=new Map();
+ for(const[k,ts]of m.T){const[s,a]=k.split(K);ts.forEach(t=>{const e=s+K+t;E.set(e,[...(E.get(e)||[]),a])})}
+ let h=`<defs><marker id="ar${uid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>`;
+ const ln='fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar'+uid+')"';
+ for(const[e,syms]of E){
+  const[a,b]=e.split(K),p=P[a],q=P[b],lab=esc(syms.join(','));
+  if(a===b){const al=p.a,c=(d)=>[p.x+(R+55)*Math.cos(al+d),p.y+(R+55)*Math.sin(al+d)],o=(d)=>[p.x+R*Math.cos(al+d),p.y+R*Math.sin(al+d)];
+   const s0=o(-.45),e0=o(.45),c1=c(-.3),c2=c(.3);
+   h+=`<path d="M${s0}C${c1} ${c2} ${e0}" ${ln}/><text x="${p.x+(R+50)*Math.cos(al)}" y="${p.y+(R+50)*Math.sin(al)+4}" text-anchor="middle" font-size="13">${lab}</text>`;continue}
+  const dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,bend=E.has(b+K+a)?34:12;
+  const c={x:(p.x+q.x)/2+nx*bend*2,y:(p.y+q.y)/2+ny*bend*2};
+  const u=(f,t)=>{const l=Math.hypot(t.x-f.x,t.y-f.y);return{x:(t.x-f.x)/l,y:(t.y-f.y)/l}};
+  const d1=u(p,c),d2=u(q,c),s1={x:p.x+d1.x*R,y:p.y+d1.y*R},e1={x:q.x+d2.x*(R+2),y:q.y+d2.y*(R+2)};
+  const lx=.25*s1.x+.5*c.x+.25*e1.x,ly=.25*s1.y+.5*c.y+.25*e1.y,mx=(p.x+q.x)/2,my=(p.y+q.y)/2,ol=Math.hypot(lx-mx,ly-my)||1;
+  h+=`<path d="M${s1.x},${s1.y}Q${c.x},${c.y} ${e1.x},${e1.y}" ${ln}/><text x="${lx+(lx-mx)/ol*10}" y="${ly+(ly-my)/ol*10+4}" text-anchor="middle" font-size="13" stroke="var(--card)" stroke-width="4" paint-order="stroke">${lab}</text>`;
+ }
+ m.states.forEach(s=>{const p=P[s],on=cur&&cur.has(s),r=al=>al,al=p.a+1.2;
+  h+=`<g><line x1="${p.x+(R+30)*Math.cos(al)}" y1="${p.y+(R+30)*Math.sin(al)}" x2="${p.x+(R+2)*Math.cos(al)}" y2="${p.y+(R+2)*Math.sin(al)}" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar${uid})" ${s===m.start?'':'style="display:none"'}/>
+  <circle cx="${p.x}" cy="${p.y}" r="${R}" fill="${on?'var(--hl)':'var(--card)'}" stroke="${on?'var(--ac)':'currentColor'}" stroke-width="${on?3:1.5}"/>
+  ${m.acc.has(s)?`<circle cx="${p.x}" cy="${p.y}" r="${R-5}" fill="none" stroke="currentColor" stroke-width="1.5"/>`:''}
+  <text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="${s.length>3?11:15}" font-weight="600">${esc(s)}</text></g>`});
+ svg.innerHTML=h;
+}
+function table(m,sub){
+ const eps=[...m.T.keys()].some(k=>k.endsWith(K+EPS)),cols=[...m.alpha,...(eps?[EPS]:[])];
+ let h='<table><thead><tr><th>δ</th>'+(sub?'<th>NFA states</th>':'')+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>';
+ m.states.forEach(s=>{h+=`<tr><th>${s===m.start?'→ ':''}${m.acc.has(s)?'*':''}${esc(s)}</th>`+(sub?'<td>'+esc(sub[s])+'</td>':'')+cols.map(a=>{const t=mv(m,s,a);return'<td>'+(m.nfa?(t.length?'{'+esc(t.join(', '))+'}':'∅'):esc(t[0]||'–'))+'</td>'}).join('')+'</tr>'});
+ return h+'</tbody></table>';
+}
+function build(){
+ const r=read();$('err').innerHTML=r.err.map(e=>'<div>'+esc(e)+'</div>').join('');
+ if(r.err.length){M=null;$('tbl').innerHTML='';$('dia').innerHTML='';$('trace').innerHTML='';$('verdict').textContent='';return}
+ M=r.m;$('tbl').innerHTML=table(M);resetTrace();
+ D=null;$('convOut').innerHTML='';$('bLoad').disabled=true;
+}
+function resetTrace(){
+ pos=0;if(!M)return;const inp=$('inp').value.trim(),multi=M.alpha.some(a=>a.length>1),syms=multi?split(inp):[...inp.replace(/\s/g,'')];
+ let cur=clo(M,[M.start]);tr=[{sym:null,set:cur}];let bad=null;
+ for(const a of syms){if(!M.alpha.includes(a)){bad=a;break}cur=stepSet(M,cur,a);tr.push({sym:a,set:cur})}
+ tr.bad=bad;showTrace();
+}
+function showTrace(){
+ if(!M||!tr)return;const cur=tr[pos].set;draw($('dia'),M,cur,'m');
+ let h='<table><thead><tr><th>Step</th><th>Read</th><th>Current states</th></tr></thead><tbody>';
+ for(let i=0;i<=pos;i++)h+=`<tr class="${i===pos?'now':''}"><td>${i}</td><td>${tr[i].sym===null?'(start)':esc(tr[i].sym)}</td><td>${esc(fmt(M,tr[i].set))}</td></tr>`;
+ $('trace').innerHTML=h+'</tbody></table>';
+ const end=pos===tr.length-1,v=$('verdict');
+ $('bStep').disabled=end;
+ if(!end){v.textContent='';return}
+ if(tr.bad!==null){v.className='verdict no';v.textContent='Rejected: \u201c'+tr.bad+'\u201d is not in the alphabet.';return}
+ const ok=[...cur].some(s=>M.acc.has(s));v.className='verdict '+(ok?'ok':'no');
+ v.textContent=ok?'Accepted: the machine ends in an accepting state.':'Rejected: the machine does not end in an accepting state.';
+}
+function toDFA(m){
+ const ix=new Map(m.states.map((s,i)=>[s,i])),key=s=>[...s].sort((a,b)=>ix.get(a)-ix.get(b)).join(','),ids=new Map(),list=[];
+ const add=s=>{const k=key(s);if(!ids.has(k)){ids.set(k,'D'+list.length);list.push({n:'D'+list.length,s})}return ids.get(k)};
+ add(clo(m,[m.start]));const T=new Map();
+ for(let i=0;i<list.length;i++)for(const a of m.alpha)T.set(list[i].n+K+a,[add(stepSet(m,list[i].s,a))]);
+ const sub={};list.forEach(x=>sub[x.n]=x.s.size?fmt(m,x.s):'∅ (dead state)');
+ return{states:list.map(x=>x.n),alpha:m.alpha,start:'D0',acc:new Set(list.filter(x=>[...x.s].some(s=>m.acc.has(s))).map(x=>x.n)),T,nfa:false,sub};
+}
+$('bConv').onclick=()=>{
+ if(!M){$('convOut').innerHTML='<p class="err">Fix the errors in the definition first.</p>';return}
+ D=toDFA(M);
+ $('convOut').innerHTML=`<p class="hint">Start state D0 = ε-closure of ${esc(M.start)}. A new DFA state is created for every reachable set of NFA states; a set is accepting if it contains an accepting NFA state.${M.nfa?'':' (This machine is already deterministic, so the result matches it.)'}</p><svg id="dia2" viewBox="0 0 720 420" role="img" aria-label="Converted DFA"></svg><div class="scroll">${table(D,D.sub)}</div>`;
+ draw($('dia2'),D,null,'d');$('bLoad').disabled=false;
+};
+$('bLoad').onclick=()=>{
+ if(!D)return;$('mode').value='dfa';$('states').value=D.states.join(', ');$('alpha').value=D.alpha.join(', ');$('start').value=D.start;$('acc').value=[...D.acc].join(', ');
+ $('trans').value='# converted from the NFA (subset construction)\n'+[...D.T].map(([k,t])=>k.split(K).join(',')+' -> '+t[0]).join('\n');
+ build();window.scrollTo({top:0,behavior:'smooth'});
+};
+function load(i){const e=EX[i];for(const k in e)$(k).value=e[k];build()}
+document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>load(+b.dataset.ex));
+['mode','states','alpha','start','acc','trans'].forEach(id=>$(id).addEventListener('input',build));
+$('inp').addEventListener('input',resetTrace);
+$('bStep').onclick=()=>{if(tr&&pos<tr.length-1){pos++;showTrace()}};
+$('bRun').onclick=()=>{if(tr){pos=tr.length-1;showTrace()}};
+$('bReset').onclick=resetTrace;
+$('inp').value='1101';load(1);
+</script></body></html>

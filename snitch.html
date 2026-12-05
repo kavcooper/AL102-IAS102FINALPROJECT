@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snitch Encryption</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#eff1f6;--card:#fff;--tx:#161a26;--mut:#5d6578;--bd:#d0d5e1;--ac:#8a6400;--gold:#f2c230;--in:#f6f7fb;--ok:#13795b;--no:#b3392f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10131c;--card:#181c29;--tx:#e8eaf2;--mut:#98a0b5;--bd:#2d3447;--ac:#f2c230;--in:#10131c;--ok:#4cd4a2;--no:#ff8b7d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10131c;--card:#181c29;--tx:#e8eaf2;--mut:#98a0b5;--bd:#2d3447;--ac:#f2c230;--in:#10131c;--ok:#4cd4a2;--no:#ff8b7d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+.brand{display:flex;gap:12px;align-items:center}
+h1{font:600 30px/1.1 Fraunces,Georgia,serif;margin:0}
+h2{font-size:17px;margin:0 0 8px}
+.sub{color:var(--mut);margin:6px 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:16px}
+label.l{display:block;font-weight:600;font-size:13px;margin:12px 0 3px}
+input[type=text],textarea{width:100%;font:15px "IBM Plex Mono",monospace;background:var(--in);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:8px 10px;text-transform:uppercase}
+textarea{min-height:80px;resize:vertical}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.seg label{margin:0;padding:8px 18px;cursor:pointer;font-weight:600}
+.seg input{position:absolute;opacity:0}
+.seg label:has(input:checked){background:var(--gold);color:#161a26}
+.seg label:has(input:focus-visible){outline:2px solid var(--ac);outline-offset:-2px}
+button{font:600 13px "IBM Plex Sans",sans-serif;background:var(--gold);color:#161a26;border:0;border-radius:6px;padding:8px 13px;cursor:pointer}
+button.alt{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.hint{color:var(--mut);font-size:13px;margin:6px 0 0}
+.badge{font-size:13px;margin-top:8px;font-weight:600}.ok{color:var(--ok)}.no{color:var(--no)}
+ol.steps{margin:0;padding-left:20px}ol.steps li{margin:3px 0}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
+.cd{flex:0 0 auto;width:40px;border:1px solid var(--bd);border-radius:7px;text-align:center;font:600 14px "IBM Plex Mono",monospace;cursor:pointer;background:var(--in);color:var(--tx);padding:0}
+.cd div{padding:4px 0}.cd .k{color:var(--ac);font-weight:400;font-size:12px;border-top:1px dashed var(--bd);border-bottom:1px dashed var(--bd)}
+.cd.on{border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 30%,transparent)}
+.eq{font:600 18px "IBM Plex Mono",monospace;margin:12px 0 4px}.eq small{display:block;font:400 12.5px "IBM Plex Sans",sans-serif;color:var(--mut)}
+.al{display:grid;grid-template-columns:repeat(26,1fr);gap:2px;margin-top:6px;font:11px "IBM Plex Mono",monospace;text-align:center}
+.al span{padding:3px 0;border-radius:3px;background:var(--in)}.al span.h{background:var(--gold);color:#161a26;font-weight:600}
+.lb{font-size:12px;color:var(--mut);margin-top:10px}
+</style></head><body><div class="wrap">
+<div class="brand"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><path d="M20 22C12 12 4 14 2 12c4 12 12 14 18 12z" fill="#f2c230" opacity=".75"/><path d="M26 22c8-10 16-8 18-10-4 12-12 14-18 12z" fill="#f2c230" opacity=".75"/><circle cx="23" cy="25" r="9" fill="#f2c230" stroke="#8a6400" stroke-width="1.5"/></svg><h1>Snitch Encryption</h1></div>
+<p class="sub">A secret key word scrambles your letters. The snitch hops along the key word, one letter at a time, and each key letter decides how far to slide.</p>
+<div class="card"><h2>How it works in 3 steps</h2>
+<ol class="steps"><li>Turn letters into numbers: A = 0, B = 1, … Z = 25.</li><li><b>Encrypt:</b> add the key letter’s number. <b>Decrypt:</b> subtract it.</li><li>If you go past Z, wrap around to A (that is “mod 26”). Then the snitch hops to the next key letter; the key repeats when it runs out.</li></ol></div>
+<div class="card"><h2>Try it</h2>
+<div class="seg" role="radiogroup" aria-label="Mode"><label><input type="radio" name="mode" value="enc" checked><span>Encrypt</span></label><label><input type="radio" name="mode" value="dec"><span>Decrypt</span></label></div>
+<label class="l" for="key">Key word (letters only)</label><input type="text" id="key" value="SNITCH" autocomplete="off">
+<label class="l" for="inp">Message</label><textarea id="inp" spellcheck="false">MEET ME AT NOON</textarea>
+<label class="l" for="out">Result</label><textarea id="out" readonly spellcheck="false"></textarea>
+<div class="row"><button id="bCopy">Copy result</button><button id="bSwap" class="alt">Use result as message and switch mode</button></div>
+<div class="badge" id="badge"></div>
+<p class="hint">Only letters are changed. Spaces and punctuation stay as they are, and results are shown in capital letters.</p></div>
+<div class="card"><h2>Watch the snitch</h2>
+<p class="hint" style="margin-top:0">Each card shows the letter going in, the key letter the snitch is on (gold text), and the letter coming out. Click a card or use the buttons.</p>
+<div class="strip" id="strip"></div>
+<div class="row" style="margin-top:0"><button class="alt" id="bPrev">Previous</button><button class="alt" id="bNext">Next</button><button id="bPlay">Replay</button></div>
+<div class="eq" id="eq"></div>
+<div class="lb" id="l1">Letter in</div><div class="al" id="top"></div>
+<div class="lb" id="l2">Letter out (the alphabet slid by the key letter)</div><div class="al" id="bot"></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),L=i=>String.fromCharCode(65+i);
+const clean=k=>k.toUpperCase().replace(/[^A-Z]/g,'');
+function run(text,key,dec){const k=clean(key);let j=0,out='';const st=[];
+ for(const ch of text){if(/^[A-Za-z]$/.test(ch)){const p=ch.toUpperCase().charCodeAt(0)-65,kv=k.charCodeAt(j%k.length)-65,raw=dec?p-kv:p+kv,c=((raw%26)+26)%26;
+  st.push({p,kv,raw,c});out+=L(c);j++}else out+=ch}
+ return{out,st}}
+let R=null,sel=0,timer=null,dec=false;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function show(){
+ if(!R||!R.st.length){$('strip').innerHTML='';$('eq').textContent='Type some letters to see the steps.';$('top').innerHTML=$('bot').innerHTML='';return}
+ const s=R.st[sel];
+ $('strip').innerHTML=R.st.map((a,i)=>`<button class="cd ${i===sel?'on':''}" data-i="${i}" aria-label="Step ${i+1}"><div>${L(a.p)}</div><div class="k">${L(a.kv)}</div><div>${L(a.c)}</div></button>`).join('');
+ const sc=$('strip').querySelector('.on');if(sc)sc.scrollIntoView({block:'nearest',inline:'center'});
+ const op=dec?'−':'+',wrap=s.raw<0||s.raw>25;
+ $('eq').innerHTML=`${L(s.p)} (${s.p}) ${op} ${L(s.kv)} (${s.kv}) = ${s.raw} → ${wrap?s.raw+(s.raw<0?' + 26 = ':' − 26 = ')+s.c+' → ':''}${L(s.c)}<small>Step ${sel+1} of ${R.st.length}${wrap?': it went past the end of the alphabet, so it wrapped around.':'.'}</small>`;
+ $('l1').textContent=dec?'Letter in (the secret message)':'Letter in (your message)';
+ $('top').innerHTML=[...Array(26).keys()].map(i=>`<span class="${i===s.p?'h':''}">${L(i)}</span>`).join('');
+ $('bot').innerHTML=[...Array(26).keys()].map(i=>`<span class="${i===s.p?'h':''}">${L(((dec?i-s.kv:i+s.kv)%26+26)%26)}</span>`).join('');
+ $('bPrev').disabled=sel===0;$('bNext').disabled=sel>=R.st.length-1;
+}
+function update(){
+ clearInterval(timer);dec=document.querySelector('input[name=mode]:checked').value==='dec';
+ if(!clean($('key').value)){$('out').value='';$('badge').innerHTML='<span class="no">Enter a key word made of letters.</span>';R=null;show();return}
+ R=run($('inp').value,$('key').value,dec);$('out').value=R.out;sel=0;
+ const back=run(R.out,$('key').value,!dec).out;
+ $('badge').innerHTML=back===$('inp').value.replace(/[a-z]/g,c=>c.toUpperCase())?`<span class="ok">Verified: ${dec?'encrypting':'decrypting'} the result gives back your message.</span>`:'<span class="no">Round trip failed.</span>';
+ show();
+}
+$('strip').onclick=e=>{const b=e.target.closest('.cd');if(b){clearInterval(timer);sel=+b.dataset.i;show()}};
+$('bPrev').onclick=()=>{clearInterval(timer);if(sel>0){sel--;show()}};
+$('bNext').onclick=()=>{clearInterval(timer);if(R&&sel<R.st.length-1){sel++;show()}};
+$('bPlay').onclick=()=>{clearInterval(timer);if(!R||!R.st.length)return;sel=0;show();timer=setInterval(()=>{if(sel>=R.st.length-1)return clearInterval(timer);sel++;show()},900)};
+$('bCopy').onclick=async()=>{const o=$('out');try{await navigator.clipboard.writeText(o.value);$('bCopy').textContent='Copied'}catch(e){o.select();$('bCopy').textContent='Selected: press Ctrl+C'}setTimeout(()=>$('bCopy').textContent='Copy result',1800)};
+$('bSwap').onclick=()=>{const v=$('out').value;$('inp').value=v;document.querySelector('input[name=mode][value='+(dec?'enc':'dec')+']').checked=true;update()};
+['key','inp'].forEach(id=>$(id).addEventListener('input',update));
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',update));
+update();
+</script></body></html>
